@@ -155,8 +155,21 @@ local function Fill(saved, default)
 	return saved
 end
 
+-- Every ...God addon loads for every character. With another class this one says nothing on its
+-- own (a vendor's reagents or repairs, a talent reset would come out once per addon): only what you
+-- ask it for, a command
 function ns.Print(msg)
+	if not (ns.inCommand or ns.IsRogue()) then return end
 	print(L.PREFIX .. msg)
+end
+
+-- Something you asked for (a slash command, a click on the minimap button): it may answer in the
+-- chat whatever the class
+function ns.AsCommand(fn, ...)
+	ns.inCommand = true
+	local ok, err = pcall(fn, ...)
+	ns.inCommand = false
+	if not ok then error(err, 0) end
 end
 
 -- Fonts as shared font objects, one per file, size and outline, applied with SetFontObject.
@@ -408,6 +421,11 @@ function ns.Movable(frame, key, defaultPoint, label)
 end
 
 function ns.SetUnlocked(on)
+	-- Another class has nothing of this addon to move
+	if on and not ns.IsRogue() then
+		ns.Print(L.OTHER_CLASS)
+		return
+	end
 	if InCombatLockdown() then
 		ns.Print(L.NOT_IN_COMBAT)
 		return
@@ -454,7 +472,7 @@ SlashCmdList.ROGUEGOD = function(msg)
 	end
 	local command = ns.commands[word]
 	if command then
-		command(word)
+		ns.AsCommand(command, word)
 	else
 		Help()
 	end

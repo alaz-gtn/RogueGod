@@ -1,6 +1,7 @@
 # 1.0.1
 
 - With a character of another class, RogueGod shows nothing on screen but its minimap button. Moving the displays showed the boxes to drag, and the Slice and Dice and Death Mark samples could show, for any class.
+- Nor does it say anything in the chat on its own with another class: at a vendor (reagents, repairs) or a talent reset each addon of the family repeated the line. Moving the displays says it's only for a rogue. What you ask with `/roguegod` still answers.
 
 # 1.0.0
 

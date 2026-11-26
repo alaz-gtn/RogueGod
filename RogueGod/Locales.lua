@@ -9,6 +9,7 @@ local L = {
 	SECONDS = "%ds",
 	NONE = "none",
 	NOT_IN_COMBAT = "can't do that in combat.",
+	OTHER_CLASS = "only for a rogue: on this character it stays hidden.",
 	UNLOCKED = "displays unlocked: drag them where you want, then lock them (right-click the minimap button).",
 	LOCKED = "displays locked.",
 	REMINDERS = "Reminders",
@@ -291,6 +292,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.SUBTITLE = "Mejoras para pícaros"
 	L.NONE = "ninguno"
 	L.NOT_IN_COMBAT = "no se puede en combate."
+	L.OTHER_CLASS = "solo para un pícaro: en este personaje no se muestra."
 	L.UNLOCKED = "avisos desbloqueados: arrástralos donde quieras y luego bloquéalos (clic derecho en el botón del minimapa)."
 	L.LOCKED = "avisos bloqueados."
 	L.REMINDERS = "Avisos"

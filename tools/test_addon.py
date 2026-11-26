@@ -1518,6 +1518,30 @@ mine[G2.NAMED["RogueGodMinimapButton"]] = True
 seen = list(G2.SeenFrames(mine).values())
 check(seen == [], f"a mage sees nothing of RogueGod but its minimap button: {seen}")
 check(G2.NAMED["RogueGodMinimapButton"].shown, "the minimap button stays")
+# Nor anything in the chat on its own: a vendor who repairs and sells the mage's runes, a talent
+# reset. Each ...God addon would repeat the line
+printed2.clear()
+S2.repairs = True
+S2.durability = lua2.eval("{ [1] = { 40, 100 } }")
+lua2.execute("GetMerchantNumItems = function() return 1 end GetMerchantItemID = function() return 17031 end")
+G2.Fire("UPDATE_INVENTORY_DURABILITY")
+G2.Fire("MERCHANT_SHOW")
+G2.Fire("CONFIRM_TALENT_WIPE", 10000, 0)
+G2.ConfirmTalentWipe()
+G2.RunTimers()
+check(list(printed2) == [], f"a mage at a vendor or resetting talents: nothing in the chat: {printed2}")
+S2.repairs = None
+# Moving the displays: it says no, and why
+printed2.clear()
+G2.SlashCmdList.ROGUEGOD("unlock")
+check(not ns2.unlocked and len(printed2) == 1 and ns2.L.OTHER_CLASS in printed2[0],
+      f"/roguegod unlock as a mage: no, and why: {printed2}")
+printed2.clear()
+G2.NAMED["RogueGodMinimapButton"].scripts.OnClick(G2.NAMED["RogueGodMinimapButton"], "RightButton")
+check(not ns2.unlocked and len(printed2) == 1 and ns2.L.OTHER_CLASS in printed2[0], "the minimap button's right click: the same")
+printed2.clear()
+G2.SlashCmdList.ROGUEGOD("poisons")
+check(len(printed2) > 0, "a command asked for still answers")
 for word in ("slice", "deathmark", "combo", "procs", "kick", "swing", "timers", "interrupt", "riposte", "poisons", "range"):
     G2.SlashCmdList.ROGUEGOD(word)
 G2.TickAll(0.2)

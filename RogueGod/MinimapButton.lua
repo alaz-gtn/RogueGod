@@ -45,7 +45,7 @@ button:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) en
 
 button:SetScript("OnClick", function(_, mouse)
 	if mouse == "RightButton" then
-		ns.SetUnlocked(not ns.unlocked)
+		ns.AsCommand(ns.SetUnlocked, not ns.unlocked)
 	elseif ns.ToggleOptions then
 		ns.ToggleOptions()
 	end

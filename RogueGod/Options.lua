@@ -851,7 +851,7 @@ local function Build()
 	unlockText:SetTextColor(unpack(ACCENT))
 	unlock:SetFontString(unlockText)
 	unlock:SetScript("OnClick", function()
-		ns.SetUnlocked(not ns.unlocked)
+		ns.AsCommand(ns.SetUnlocked, not ns.unlocked)
 		unlock:SetText(ns.unlocked and L.LOCK or L.UNLOCK)
 	end)
 	window.unlockButton = unlock

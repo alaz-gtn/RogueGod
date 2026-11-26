@@ -1,3 +1,7 @@
+# 1.0.2
+
+- Kick's warning no longer shows for casts it can't cut (an Undead Ravager's Throw Bone, for one). In a fight the game keeps whether a cast can be cut from addons, so the game itself now shows or hides the icon. It's also smaller by default (30).
+
 # 1.0.1
 
 - With a character of another class, RogueGod shows nothing on screen but its minimap button. Moving the displays showed the boxes to drag, and the Slice and Dice and Death Mark samples could show, for any class.

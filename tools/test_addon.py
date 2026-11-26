@@ -256,6 +256,8 @@ function CreateFrame(kind, name, parent, template)
     return t
   end
   function f:SetAlpha(a) self.alpha = Unwrap(a) self.hiddenAlpha = issecretvalue(a) end
+  -- The game's own reading of a hidden yes or no, for an addon that can't read it
+  function f:SetAlphaFromBoolean(b, yes, no) if Unwrap(b) then self.alpha = yes else self.alpha = no end self.hiddenAlpha = issecretvalue(b) end
   function f:SetStatusBarColor(...) self.barColor = { ... } end
   function f:SetShown(v) Visible(self, v) end
   function f:Hide() Visible(self, false) end function f:Show() Visible(self, true) end
@@ -509,8 +511,16 @@ S["items"][2892] = 3  # Deadly Poison
 G.Fire("ADDON_LOADED", "RogueGod")
 G.Fire("PLAYER_LOGIN")
 db = G.RogueGodDB
-check(db.poisons.enabled and db.slice.enabled and db.combo.enabled and db.range.enabled and db.version == 1,
-      "settings filled in from the defaults")
+check(db.poisons.enabled and db.slice.enabled and db.combo.enabled and db.range.enabled and db.version == 2
+      and db.interrupt.size == 30, "settings filled in from the defaults")
+# Settings from 1.0.0 and 1.0.1: Kick's warning at their 36 takes the new 30, another size stays
+for size, version, want in ((36, None, 30), (40, None, 40), (36, 2, 36)):
+    old = lua.table(interrupt=lua.table(size=size), version=version)
+    ns.MigrateSettings(old, False)
+    check(old.interrupt.size == want and old.version == 2, f"settings saved at {size} (version {version}): {old.interrupt.size}")
+fresh = lua.table(interrupt=lua.table(size=36))
+ns.MigrateSettings(fresh, True)
+check(fresh.interrupt.size == 36, "a fresh install is left alone")
 out = slash("")
 check(G.NAMED["RogueGodOptions"] is not None and G.NAMED["RogueGodOptions"].shown, "/roguegod opens the options")
 slash("")
@@ -1246,13 +1256,23 @@ check(ist.spell == 1766 and not kf.shown, "Kick known, nothing cast: nothing")
 target(dist=3)
 S.cast = lua.table("Fireball", False)
 G.Fire("UNIT_SPELLCAST_START", "target")
-check(kf.shown and kf.icon.tex == 1766 and kf.breath.playing, "the target casts, Kick ready, in reach: its icon glows")
-S.cast = lua.table(G.SECRET, G.SECRET)
+check(kf.shown and kf.icon.tex == 1766 and kf.breath.playing and kf.inner.alpha == 1,
+      "the target casts, Kick ready, in reach: its icon glows")
+S.cast = lua.table(G.Hidden("Fireball"), G.Hidden(False))
 G.Fire("UNIT_SPELLCAST_START", "target")
-check(kf.shown, "what it casts hidden: still shown")
+check(kf.shown and kf.inner.alpha == 1 and kf.inner.hiddenAlpha, "all of it hidden, a cast that can be cut: the game shows it")
+S.cast = lua.table(G.Hidden("Throw Bone"), G.Hidden(True))
+G.Fire("UNIT_SPELLCAST_NOT_INTERRUPTIBLE", "target")
+check(kf.inner.alpha == 0 and kf.inner.hiddenAlpha, "one that can't be cut, hidden: the game hides it itself")
+S.cast = lua.table(G.Hidden("Throw Bone"), G.Hidden(False))
+G.Fire("UNIT_SPELLCAST_INTERRUPTIBLE", "target")
+check(kf.inner.alpha == 1, "it becomes cuttable: shown again")
 S.cast = lua.table("Holy Fire", True)
 G.Fire("UNIT_SPELLCAST_START", "target")
 check(not kf.shown, "a cast that can't be interrupted: nothing")
+S.cast = lua.table("Fireball", False)
+G.Fire("UNIT_SPELLCAST_START", "target")
+check(kf.shown and kf.inner.alpha == 1 and not kf.inner.hiddenAlpha, "readable and cuttable: shown, the game not asked")
 S.cast = None
 S.channel = lua.table("Arcane Missiles", False)
 G.Fire("UNIT_SPELLCAST_CHANNEL_START", "target")

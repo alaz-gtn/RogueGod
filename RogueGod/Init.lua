@@ -83,7 +83,7 @@ local defaults = {
 			gouge = true, blind = true, sap = true, deadly = true },
 	},
 	-- Kick's icon glowing by your target while it casts, Kick is ready and in reach
-	interrupt = { enabled = true, size = 36 },
+	interrupt = { enabled = true, size = 30 },
 	-- Herbalism or Mining without its tracking on, out in the world (Gathering.lua, the family's)
 	gather = { enabled = true },
 	-- Flash Powder and Blinding Powder running low (Reagents.lua, the family's; not with Reagent Economy)
@@ -478,9 +478,13 @@ SlashCmdList.ROGUEGOD = function(msg)
 	end
 end
 
--- Saved settings that need more than filling in: none yet
-local SETTINGS_VERSION = 1
+-- Saved settings that need more than filling in. 2 (1.0.2): Kick's warning was 36 by default in
+-- 1.0.0 and 1.0.1, too big; left as it was it takes the new size, one you chose stays
+local SETTINGS_VERSION = 2
 function ns.MigrateSettings(saved, fresh)
+	if not fresh and (saved.version or 1) < 2 and type(saved.interrupt) == "table" and saved.interrupt.size == 36 then
+		saved.interrupt.size = defaults.interrupt.size
+	end
 	saved.version = SETTINGS_VERSION
 end
 

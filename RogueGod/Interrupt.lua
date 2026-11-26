@@ -1,12 +1,14 @@
 local _, ns = ...
 local L = ns.L
 
--- Kick when it counts: while your target is casting or channelling, Kick is ready and it's in
--- melee reach, Kick's icon glows at the right of its nameplate (or on your spot without one).
--- Forever may hide what the target casts in a fight (UnitCastingInfo is secret then), but not that
--- it is casting: a hidden name is still a name. Whether that cast can be interrupted may be hidden
--- too: then it shows anyway. Kick's cooldown running (isActive) isn't hidden; its energy cost
--- (IsSpellUsable) isn't either, according to Forever's documentation
+-- Kick when it counts: while your target is casting or channelling something Kick can cut, Kick is
+-- ready and it's in melee reach, Kick's icon glows at the right of its nameplate (or on your spot
+-- without one). Forever may hide what the target casts in a fight (UnitCastingInfo is secret then),
+-- but not that it is casting: a hidden name is still a name, and the cast bar's number is never
+-- hidden. Whether it can be cut is hidden in a fight too: then the game itself shows or hides the
+-- icon (SetAlphaFromBoolean on the frame it sits in), as MageGod's Counterspell and ShamanGod do.
+-- Kick's cooldown running (isActive) isn't hidden; its energy cost (IsSpellUsable) isn't either,
+-- according to Forever's documentation
 local KICK = { 1766 }
 local DEFAULT_POINT = { "CENTER", "CENTER", 0, 170 }
 local POLL = 0.1
@@ -22,19 +24,23 @@ local function Resolve()
 	spellName = spell and ns.SpellName(spell)
 end
 
--- Is the target casting (or channelling)? And can it be interrupted: false when the game says it
--- can't, true otherwise (also when it won't say)
+-- Is the target casting (or channelling)? And can it be cut: true or false when the game says, or
+-- its hidden "can't be cut" as it comes, for the game itself to use (never compared here)
 local function Casting()
 	if not UnitExists("target") then return false end
 	for _, read in ipairs({ UnitCastingInfo, UnitChannelInfo }) do
 		if read then
-			local ok, name, _, _, _, _, _, a7, a8 = pcall(read, "target")
-			-- A hidden name is never compared: only its being there counts
-			if ok and (ns.IsSecret(name) or name ~= nil) then
-				-- notInterruptible: 8th of a cast, 7th of a channel
-				local locked = read == UnitCastingInfo and a8 or a7
-				if locked == true and not ns.IsSecret(locked) then return true, false end
-				return true, true
+			-- notInterruptible and the cast bar's number (never hidden) sit in different places for
+			-- a cast (8th, 10th) and a channel (7th, 11th)
+			local ok, name, _, _, _, _, _, a7, a8, _, a10, a11 = pcall(read, "target")
+			if ok then
+				local locked, castBar
+				if read == UnitCastingInfo then locked, castBar = a8, a10 else locked, castBar = a7, a11 end
+				-- A hidden name is never compared: only its being there counts
+				if ns.IsSecret(name) or name ~= nil or (not ns.IsSecret(castBar) and castBar ~= nil) then
+					if ns.IsSecret(locked) then return true, locked end
+					return true, locked ~= true
+				end
 			end
 		end
 	end
@@ -107,18 +113,24 @@ function ns.StyleInterrupt()
 	ns.UpdateInterrupt()
 end
 
--- The interruptible flag hidden or the cast interruptible: the warning shows
 function ns.UpdateInterrupt()
 	if not frame then return end
-	local show
+	local show, cuttable = false, true
 	if (ns.unlocked or GetTime() < sampleUntil) and db.enabled and ns.IsRogue() then
 		show = true
 	elseif db.enabled and ns.IsRogue() and spell and Enemy() then
-		local casting, interruptible = Casting()
-		show = casting and interruptible and Ready() and ns.RangeState and ns.RangeState("target") == "melee"
+		local casting
+		casting, cuttable = Casting()
+		-- A secret can't be compared: only a plain "can't be cut" hides it here
+		show = casting and (ns.IsSecret(cuttable) or cuttable) and Ready() and ns.RangeState
+			and ns.RangeState("target") == "melee" and true or false
 	end
 	if show then
 		Place()
+		-- Whether it can be cut, as the game says even when it keeps it from the addon: the game shows
+		-- or hides the icon itself (the secret is "can't be cut": true hides it)
+		frame.inner:SetAlpha(1)
+		if ns.IsSecret(cuttable) then pcall(frame.inner.SetAlphaFromBoolean, frame.inner, cuttable, 0, 1) end
 		frame:Show()
 		if not frame.breath:IsPlaying() then frame.breath:Play() end
 	else
@@ -163,8 +175,12 @@ events:SetScript("OnEvent", function(self, event)
 		frame = CreateFrame("Frame", "RogueGodInterrupt", UIParent)
 		frame:SetFrameStrata("HIGH")
 		frame:Hide()
-		-- A glow breathing behind the icon, in a frame of its own
-		local glowFrame = CreateFrame("Frame", nil, frame)
+		-- Everything in a frame inside, whose alpha the game may set from a hidden "can't be cut"
+		frame.inner = CreateFrame("Frame", nil, frame)
+		frame.inner:SetAllPoints()
+		-- A glow breathing behind the icon, in a frame of its own: the breath can't share the frame
+		-- that takes the hidden alpha
+		local glowFrame = CreateFrame("Frame", nil, frame.inner)
 		glowFrame:SetAllPoints()
 		frame.glow = glowFrame:CreateTexture(nil, "BACKGROUND")
 		frame.glow:SetTexture("Interface\\Cooldown\\star4")
@@ -176,9 +192,9 @@ events:SetScript("OnEvent", function(self, event)
 		fade:SetFromAlpha(0.4)
 		fade:SetToAlpha(1)
 		fade:SetDuration(0.35)
-		frame.edge = frame:CreateTexture(nil, "BORDER")
+		frame.edge = frame.inner:CreateTexture(nil, "BORDER")
 		frame.edge:SetColorTexture(0, 0, 0, 1)
-		frame.icon = frame:CreateTexture(nil, "ARTWORK")
+		frame.icon = frame.inner:CreateTexture(nil, "ARTWORK")
 		frame.icon:SetAllPoints()
 		frame.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 		Resolve()

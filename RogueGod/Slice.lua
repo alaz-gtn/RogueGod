@@ -212,8 +212,9 @@ local function Learn()
 	if changed then Build() end
 end
 
+-- Samples only for a rogue: with another class nothing of this addon shows
 local function Sampling()
-	return ns.unlocked or GetTime() < sampleUntil
+	return (ns.unlocked or GetTime() < sampleUntil) and ns.IsRogue()
 end
 
 -- The warning: in a fight, with a living enemy as your target and the spell known

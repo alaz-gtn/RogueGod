@@ -1,3 +1,7 @@
+# 1.0.1
+
+- With a character of another class, RogueGod shows nothing on screen but its minimap button. Moving the displays showed the boxes to drag, and the Slice and Dice and Death Mark samples could show, for any class.
+
 # 1.0.0
 
 - First release, the rogue's addon of the HunterGod and MageGod family. English and Spanish.

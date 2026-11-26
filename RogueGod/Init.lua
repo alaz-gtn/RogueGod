@@ -417,9 +417,12 @@ function ns.SetUnlocked(on)
 		for _, frame in pairs(ns.movers) do ns.PlaceFrame(frame) end
 	end
 	ns.RefreshAll() -- while unlocked the displays show a sample, so the boxes fit them
+	-- Every ...God addon loads for every character: with another class nothing of this one shows,
+	-- not even the boxes to drag
+	local mine = ns.IsRogue()
 	for _, frame in pairs(ns.movers) do
 		SizeHandle(frame)
-		frame.mover:SetShown(on)
+		frame.mover:SetShown(on and mine)
 	end
 	ns.Print(on and L.UNLOCKED or L.LOCKED)
 end

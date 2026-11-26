@@ -17,7 +17,7 @@ printed = []
 lua.globals().py_print = lambda *a: printed.append(" ".join(str(x) for x in a))
 lua.globals().LOCALE = LOCALE
 
-lua.execute(r'''
+PRELUDE = r'''
 print = function(...) local t = {} for i = 1, select("#", ...) do t[#t+1] = tostring((select(i, ...))) end py_print(table.concat(t, " ")) end
 format = string.format; strlower = string.lower; strupper = string.upper; max = math.max; min = math.min; abs = math.abs; floor = math.floor; ceil = math.ceil
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
@@ -213,8 +213,22 @@ local function Texture() local t = { shown = true } setmetatable(t, { __index = 
   elseif k == "CreateAnimationGroup" then return CreateFrame("Frame") end
 end end }) return t end
 NAMED = {}
+-- Secure frames, and what an addon tried to do to them in a fight
+SECURE, BLOCKED = {}, {}
+function Protected(frame)
+  for _, s in ipairs(SECURE) do
+    local p = s
+    while p do
+      if rawequal(p, frame) then return true end
+      p = rawget(p, "parent")
+    end
+  end
+  return false
+end
+
 function CreateFrame(kind, name, parent, template)
-  local f = { scripts = {}, events = {}, kind = kind, parent = parent, template = template, shown = true, attrs = {}, width = 100 }
+  local f = { scripts = {}, events = {}, kind = kind, parent = parent, template = template, shown = true, attrs = {}, width = 100,
+    name = name, regions = {} }
   setmetatable(f, { __index = function(_, k)
     if k:match("^Create") then return function() return CreateFrame("Frame") end end
     if k:match("^%u") then return function() end end
@@ -232,10 +246,11 @@ function CreateFrame(kind, name, parent, template)
   function f:RegisterEvent(e) self.events[e] = true end
   function f:RegisterUnitEvent(e) self.events[e] = true end
   function f:UnregisterEvent(e) self.events[e] = nil end
-  function f:CreateTexture() return Texture() end
+  function f:CreateTexture() local t = Texture() table.insert(self.regions, t) return t end
   -- A text made with a template has that template's font; without one it has none yet
   function f:CreateFontString(_, _, template)
     local t = Texture()
+    table.insert(self.regions, t)
     t.isFont = true
     if template then t.font = { template } end
     return t
@@ -301,6 +316,23 @@ function CreateFrame(kind, name, parent, template)
   end
   FRAMES = FRAMES or {} table.insert(FRAMES, f)
   if name then NAMED[name] = f end
+  -- As in the game: in a fight a secure button, and any frame holding one, can't be shown, hidden,
+  -- moved or changed by an addon (the game blocks it). Recorded in BLOCKED, the tests fail on it
+  if type(template) == "string" and template:find("Secure") then SECURE[#SECURE + 1] = f end
+  for _, method in ipairs({ "Show", "Hide", "SetShown", "SetAttribute", "SetPoint", "ClearAllPoints", "SetParent", "SetSize" }) do
+    local orig = rawget(f, method)
+    if orig then
+      f[method] = function(self, ...)
+        if InCombatLockdown() and not ENTERING_COMBAT and Protected(self) then
+          local info = debug.getinfo(2, "Sl")
+          if info and info.source:sub(1, 1) == "@" then
+            BLOCKED[#BLOCKED + 1] = info.source:sub(2) .. ":" .. tostring(info.currentline) .. " " .. method .. " on " .. tostring(name or "a secure frame")
+          end
+        end
+        return orig(self, ...)
+      end
+    end
+  end
   return f
 end
 -- Font objects: one per name, the last font set on it counts
@@ -347,7 +379,62 @@ end
 
 function Same(a, b) return rawequal(a, b) end
 function Fire(event, ...) for _, f in ipairs(FRAMES) do if f.events[event] and f.scripts.OnEvent then f.scripts.OnEvent(f, event, ...) end end end
-''')
+
+-- What of the addon is on screen: frames shown all the way up with a texture, a colour or some
+-- text showing in them, less the ones given (and what hangs from them)
+function SeenFrames(exclude)
+  local seen = {}
+  for _, f in ipairs(FRAMES) do
+    local visible, out, p = f.shown, exclude[f], f.parent
+    local label = f.name
+    while visible and p do
+      if exclude[p] then out = true end
+      label = label or p.name
+      visible = p.shown ~= false
+      p = p.parent
+    end
+    if visible and not out and f.regions then
+      for _, r in ipairs(f.regions) do
+        if r.shown and (r.tex or r.color or (r.text and r.text ~= "")) then
+          seen[#seen + 1] = (label or "?") .. "/" .. tostring(f.kind)
+          break
+        end
+      end
+    end
+  end
+  return seen
+end
+
+-- Every frame's OnUpdate once, as a moment of play would
+function TickAll(seconds)
+  for _, f in ipairs(FRAMES) do
+    if f.shown and f.scripts.OnUpdate then f.scripts.OnUpdate(f, seconds or 0.2) end
+  end
+end
+'''
+lua.execute(PRELUDE)
+
+GUARDS = '''
+-- PLAYER_REGEN_DISABLED is the last moment the game lets an addon change its secure buttons
+ENTERING_COMBAT = false
+local fire = Fire
+Fire = function(event, ...)
+  ENTERING_COMBAT = event == "PLAYER_REGEN_DISABLED"
+  fire(event, ...)
+  ENTERING_COMBAT = false
+end
+-- Globals an addon file leaves behind: only its own name's, SLASH_ and BINDING_ are fine
+LEAKS = {}
+setmetatable(_G, { __newindex = function(t, k, v)
+  local info = debug.getinfo(2, "Sl")
+  if info and info.source:sub(1, 1) == "@" and type(k) == "string" and not k:find("^RogueGod")
+    and not k:find("^SLASH_") and not k:find("^BINDING_") then
+    LEAKS[#LEAKS + 1] = info.source:sub(2) .. ":" .. tostring(info.currentline) .. " " .. k
+  end
+  rawset(t, k, v)
+end })
+'''
+lua.execute(GUARDS)
 
 load = lua.eval('function(src, name) return assert(loadstring(src, "@" .. name)) end')
 ns = lua.table()
@@ -1378,10 +1465,95 @@ S["class"] = "ROGUE"
 G.Fire("GOSSIP_SHOW")
 check(rnote.shown, "the rogue's: the note")
 
+
+# ---------------------------------------------------------------- Another class: nothing of the addon on screen
+# Every ...God addon loads for every character. Logged in as a mage, with everything a reminder
+# could be about (gear worn, bags nearly full, reagents low, in a group missing a buff, a herbalist
+# without its tracking, an enemy casting with five combo points), RogueGod shows nothing but its
+# minimap button: not even samples while moving the displays
+lua2 = LuaRuntime(unpack_returned_tuples=True)
+printed2 = []
+lua2.globals().py_print = lambda *a: printed2.append(" ".join(str(x) for x in a))
+lua2.globals().LOCALE = LOCALE
+lua2.execute(PRELUDE)
+lua2.execute(GUARDS)
+G2 = lua2.globals()
+S2 = G2.G
+S2["class"] = "MAGE"
+S2.level = 60
+lua2.execute('SPELLS[3561] = "Teleport: Stormwind" SPELLS[1459] = "Arcane Intellect" ITEM_NAMES[17031] = "Rune of Teleportation"')
+S2.known = lua2.table()
+for spell in (3561, 1459, 2383, 1752, 5171, 1766, 2842, 1856, 14278, 14251, 1316709, 1943):
+    S2.known[spell] = True
+S2["items"] = lua2.table()
+S2["items"][6949] = 1  # a poison, not a mage's
+S2.group = True
+S2.tracking = lua2.eval('{ { name = "Find Herbs", spellID = 2383, active = false } }')
+S2.durability = lua2.eval("{ [1] = { 5, 100 } }")
+S2.freeSlots = lua2.eval("{ [0] = 2, [1] = 0, [2] = 0, [3] = 0, [4] = 0 }")
+S2.target = lua2.table(hostile=True)
+S2.dist = 3
+S2.combo = 5
+S2.cast = lua2.table("Fireball", False)
+S2.absorb = 900
+ns2 = lua2.table()
+load2 = lua2.eval('function(src, name) return assert(loadstring(src, "@" .. name)) end')
+for fname in re.findall(r"^(\w+\.lua)$", toc, re.M):
+    load2(Path(ADDON, fname).read_text(encoding="utf-8"), fname)("RogueGod", ns2)
+G2.BuildItemYards(ns2)
+G2.Fire("ADDON_LOADED", "RogueGod")
+G2.Fire("PLAYER_LOGIN")
+for event in ("BAG_UPDATE_DELAYED", "GROUP_ROSTER_UPDATE", "MINIMAP_UPDATE_TRACKING", "UPDATE_INVENTORY_DURABILITY",
+              "PLAYER_TARGET_CHANGED", "SPELLS_CHANGED", "UNIT_POWER_FREQUENT", "UNIT_INVENTORY_CHANGED"):
+    G2.Fire(event)
+G2.Fire("UNIT_SPELLCAST_START", "target")
+G2.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 17543)
+G2.RunTimers()
+G2.TickAll(0.2)
+check(len(list(ns2.ReagentReminders().values())) > 0 and len(list(ns2.RepairReminders().values())) == 2
+      and len(list(ns2.GroupBuffReminders().values())) > 0 and ns2.GatherReminder() is not None,
+      "as a mage: reagents low, gear worn, bags nearly full, a group buff missing, herbs untracked")
+mine = lua2.table()
+mine[G2.NAMED["RogueGodMinimapButton"]] = True
+seen = list(G2.SeenFrames(mine).values())
+check(seen == [], f"a mage sees nothing of RogueGod but its minimap button: {seen}")
+check(G2.NAMED["RogueGodMinimapButton"].shown, "the minimap button stays")
+for word in ("slice", "deathmark", "combo", "procs", "kick", "swing", "timers", "interrupt", "riposte", "poisons", "range"):
+    G2.SlashCmdList.ROGUEGOD(word)
+G2.TickAll(0.2)
+seen = list(G2.SeenFrames(mine).values())
+check(seen == [], f"nor when trying the displays from the chat: {seen}")
+S2.now = S2.now + 10
+G2.RunTimers()
+ns2.SetUnlocked(True)
+G2.TickAll(0.2)
+seen = list(G2.SeenFrames(mine).values())
+check(seen == [], f"nor while moving the displays, not even their boxes: {seen}")
+ns2.SetUnlocked(False)
+S2.combat = True
+G2.Fire("PLAYER_REGEN_DISABLED")
+G2.TickAll(0.2)
+seen = list(G2.SeenFrames(mine).values())
+check(seen == [], f"nor in a fight: {seen}")
+S2.combat = False
+G2.Fire("PLAYER_REGEN_ENABLED")
+check(list(G2.LEAKS.values()) == [], f"and no global left behind: {list(G2.LEAKS.values())}")
+# The rogue's session, for comparison: moving the displays does show them
+ns.SetUnlocked(True)
+mine1 = lua.table()
+mine1[G.NAMED["RogueGodMinimapButton"]] = True
+check(len(list(G.SeenFrames(mine1).values())) > 5, "(and a rogue does see them: the check sees what's on screen)")
+ns.SetUnlocked(False)
+
 # ---------------------------------------------------------------- Every string in both languages
 missing = [k for k in ("SLICE_MISSING", "CLICK_POISON", "POISON_LEFT", "OPT_REAGENTS", "RANGE_REPORT") if L[k] is None]
 check(not missing, f"strings: {missing}")
 
 print()
+blocked = sorted(set(G.BLOCKED.values()))
+check(not blocked, f"nothing secure touched in a fight (the game blocks it): {blocked}")
+leaks = sorted(set(G.LEAKS.values()))
+check(not leaks, f"no globals left behind: {leaks}")
+
 print("FAILURES:" if fails else f"All good ({LOCALE}).", fails if fails else "")
 sys.exit(1 if fails else 0)

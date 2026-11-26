@@ -110,8 +110,9 @@ local function Build()
 	ns.StyleDeathMark()
 end
 
+-- Samples only for a rogue: with another class nothing of this addon shows
 local function Sampling()
-	return (ns.unlocked and db.enabled and ns.IsRogue()) or GetTime() < sampleUntil
+	return ((ns.unlocked and db.enabled) or GetTime() < sampleUntil) and ns.IsRogue()
 end
 
 function ns.UpdateDeathMark()

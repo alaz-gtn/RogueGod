@@ -1,0 +1,39 @@
+## Interface: 16001
+## Title: RogueGod
+## Notes: Quality of life for rogues: poison reminders with one-click apply, a Slice and Dice bar that warns when it drops, big combo points, effects on Ghostly Strike, Remorseless Attacks, Venom, Quick Getaway and Poised, Riposte when it's up, the Death Mark countdown, swing timers, a pulse when Kick is back, range to your target and an aggro warning. /roguegod
+## Notes-esES: Mejoras para pícaros: avisos de venenos que se ponen con un clic, barra de Hacer picadillo que avisa cuando se acaba, puntos de combo grandes, efectos con Ghostly Strike, Remorseless Attacks, Venom, Quick Getaway y Poised, Riposte cuando está disponible, la cuenta atrás de Death Mark, barras de golpe, aviso cuando vuelve Patada, distancia al objetivo y aviso de agro. /picaro
+## Notes-esMX: Mejoras para pícaros: avisos de venenos que se ponen con un clic, barra de Hacer picadillo que avisa cuando se acaba, puntos de combo grandes, efectos con Ghostly Strike, Remorseless Attacks, Venom, Quick Getaway y Poised, Riposte cuando está disponible, la cuenta atrás de Death Mark, barras de golpe, aviso cuando vuelve Patada, distancia al objetivo y aviso de agro. /picaro
+## Author: wowforeverplus
+## Version: 1.0.0
+## Category: Class
+## SavedVariables: RogueGodDB
+## SavedVariablesPerCharacter: RogueGodCharDB
+## IconTexture: Interface\AddOns\RogueGod\media\icon
+## X-License: GPL-3.0-or-later
+## X-Curse-Project-ID: 1832581
+
+Locales.lua
+Init.lua
+Reminders.lua
+Gathering.lua
+Reagents.lua
+GroupBuffs.lua
+Repair.lua
+Poisons.lua
+ReagentIcons.lua
+CommonIcons.lua
+GatherIcon.lua
+Combo.lua
+Slice.lua
+Procs.lua
+Reactive.lua
+DeathMark.lua
+TargetTimers.lua
+Interrupt.lua
+Swing.lua
+Pulse.lua
+Shield.lua
+Respec.lua
+Range.lua
+MinimapButton.lua
+Options.lua

@@ -1,0 +1,277 @@
+local _, ns = ...
+local L = ns.L
+
+-- When a big cooldown is back (Vanish, Evasion, Sprint, Blind, Cold Blood, Adrenaline Rush, Blade
+-- Flurry, Preparation, Premeditation) and Kick: its icon big in the middle of the screen, fading
+-- fast. Shank, every 10 seconds, only if you pick it. MageGod's pulse for Blink, for several
+-- spells; only the ones you know. In combat Forever hides how long a cooldown
+-- has left, but not whether it is running: the pulse comes when a spell goes from cooling down to
+-- ready, if that was its own cooldown and not the global one
+local WATCH = {
+	{ key = "kick", ids = { 1766 } },
+	{ key = "shank", ids = { 1329283, 1329549 } }, -- Forever's, level 24
+	{ key = "vanish", ids = { 1856 } },
+	{ key = "evasion", ids = { 5277 } },
+	{ key = "sprint", ids = { 2983 } },
+	{ key = "blind", ids = { 2094 } },
+	{ key = "coldBlood", ids = { 14177 } },
+	{ key = "adrenaline", ids = { 13750 } },
+	{ key = "flurry", ids = { 13877 } },
+	{ key = "preparation", ids = { 14185 } }, -- Subtlety: every other cooldown back at once
+	{ key = "premeditation", ids = { 14183 } },
+}
+ns.PULSE_WATCH = WATCH
+local DEFAULT_POINT = { "CENTER", "CENTER", 0, 70 }
+local GCD_MAX = 1.6 -- a rogue's global cooldown is 1 second: a longer wait was the spell's own
+local POLL = 0.1
+-- The pulse: it pops in, holds, and fades while it grows
+local POP, HOLD, FADE = 0.12, 0.3, 0.55
+local SHINE = 0.5
+local STAR = "Interface\\Cooldown\\star4"
+
+local db
+local place, art
+local playing -- when the pulse started
+local showing -- the spell it shows
+
+local function Draw(parent)
+	local a = {}
+	a.shine = parent:CreateTexture(nil, "BACKGROUND")
+	a.shine:SetPoint("CENTER")
+	a.shine:SetTexture(STAR)
+	a.shine:SetBlendMode("ADD")
+	a.shine:SetAlpha(0)
+	a.box = CreateFrame("Frame", nil, parent)
+	a.box:SetPoint("CENTER")
+	a.edge = a.box:CreateTexture(nil, "BACKGROUND")
+	a.edge:SetColorTexture(0, 0, 0, 1)
+	a.icon = a.box:CreateTexture(nil, "ARTWORK")
+	a.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	a.edge:SetAllPoints(a.box)
+	return a
+end
+
+-- Is it cooling down? nil when the game won't say
+local function Cooling(spell)
+	local info = C_Spell.GetSpellCooldown(spell)
+	if type(info) ~= "table" or ns.IsSecret(info) then return nil end
+	local active = info.isActive
+	if active == nil or ns.IsSecret(active) then
+		local duration = info.duration
+		if duration == nil or ns.IsSecret(duration) then return nil end
+		active = duration > 0
+	end
+	return active and true or false, info
+end
+
+-- Is that its own cooldown and not the global one? nil when the game won't say
+local function Own(spell, info)
+	local duration = info.duration
+	if duration and not ns.IsSecret(duration) then return duration > GCD_MAX end
+	local gcd = info.isOnGCD
+	if gcd ~= nil and not ns.IsSecret(gcd) then return not gcd end
+	if C_Spell.GetSpellCooldownDuration then
+		local timer = C_Spell.GetSpellCooldownDuration(spell, true)
+		local zero = timer and timer.IsZero and timer:IsZero()
+		if zero ~= nil and not ns.IsSecret(zero) then return not zero end
+	end
+end
+
+-- How it looks t seconds in: its alpha, its size, and the shine's
+local function Frame(t)
+	local alpha, scale
+	if t < POP then
+		alpha, scale = t / POP, 0.6 + 0.4 * t / POP
+	elseif t < POP + HOLD then
+		alpha, scale = 1, 1
+	else
+		local f = min((t - POP - HOLD) / FADE, 1)
+		alpha, scale = 1 - f, 1 + 0.3 * f
+	end
+	local shine = t < SHINE and (1 - t / SHINE) * 0.9 or 0
+	return alpha, scale, shine, 0.8 + 1.2 * min(t / SHINE, 1)
+end
+
+local function Paint(alpha, scale, shine, shineScale)
+	local size = db.size
+	art.box:SetAlpha(alpha * db.alpha / 100)
+	art.box:SetSize(size * scale, size * scale)
+	local px = ns.OnePixel(place)
+	art.icon:ClearAllPoints()
+	art.icon:SetPoint("TOPLEFT", art.box, "TOPLEFT", px, -px)
+	art.icon:SetPoint("BOTTOMRIGHT", art.box, "BOTTOMRIGHT", -px, px)
+	art.shine:SetAlpha(shine * db.alpha / 100)
+	art.shine:SetSize(size * 1.6 * shineScale, size * 1.6 * shineScale)
+end
+
+local function FirstWatched()
+	for _, w in ipairs(WATCH) do
+		if db.spells[w.key] then return w end
+	end
+	return WATCH[1]
+end
+
+-- While unlocked it stays up to be dragged
+local function Rest()
+	if playing then return end
+	place:SetSize(db.size, db.size)
+	if ns.unlocked and db.enabled and ns.IsRogue() then
+		local w = FirstWatched()
+		art.icon:SetTexture(ns.SpellIcon(w.spell or w.ids[1]))
+		place:Show()
+		Paint(1, 1, 0, 1)
+	else
+		place:Hide()
+	end
+end
+
+local function Animate()
+	local t = GetTime() - playing
+	if t >= POP + HOLD + FADE then
+		playing = nil
+		Rest()
+		return
+	end
+	Paint(Frame(t))
+end
+
+-- The pulse for a spell (by its id)
+function ns.PulseSpell(spell)
+	showing = spell
+	art.icon:SetTexture(ns.SpellIcon(spell))
+	art.shine:SetVertexColor(db.color.r, db.color.g, db.color.b)
+	playing = GetTime()
+	place:SetSize(db.size, db.size)
+	place:Show()
+	Paint(Frame(0))
+end
+
+function ns.StylePulse()
+	if not place then return end
+	art.shine:SetVertexColor(db.color.r, db.color.g, db.color.b)
+	Rest()
+end
+
+-- Checks whether one spell is back
+local function Check(w, now)
+	if not w.spell then return end
+	local cooling, info = Cooling(w.spell)
+	if cooling == nil then
+		w.blind = w.blind or now
+		return
+	end
+	-- After a stretch where the game wouldn't say, what it says now may be old news
+	local stale = w.blind and now - w.blind > 1
+	w.blind = nil
+	if cooling then
+		if not w.since then w.since = now end
+		if not w.own and Own(w.spell, info) then w.own = true end
+	elseif w.since then
+		if not stale and (w.own or now - w.since > GCD_MAX) and db.enabled and db.spells[w.key] and ns.IsRogue()
+			and not UnitIsDeadOrGhost("player") then
+			ns.PulseSpell(w.spell)
+		end
+		w.since, w.own = nil, false
+	elseif w.own and w.castAt and now - w.castAt > 1 then
+		w.own = false -- the cast never showed a cooldown
+	end
+end
+
+local function Busy(w)
+	return w.since or w.own
+end
+
+-- Watched often only while one is cooling down, or just cast
+local poller = CreateFrame("Frame")
+poller:Hide()
+local waited = 0
+poller:SetScript("OnUpdate", function(self, elapsed)
+	waited = waited + elapsed
+	if waited < POLL then return end
+	waited = 0
+	local now, any = GetTime(), false
+	for _, w in ipairs(WATCH) do
+		Check(w, now)
+		any = any or Busy(w)
+	end
+	if not any then self:Hide() end
+end)
+
+local function Watch()
+	local now, any = GetTime(), false
+	for _, w in ipairs(WATCH) do
+		Check(w, now)
+		any = any or Busy(w)
+	end
+	if any then poller:Show() end
+end
+
+local function Resolve()
+	for _, w in ipairs(WATCH) do
+		w.spell = ns.KnownSpell(w.ids)
+	end
+end
+
+-- The spell's name as the game writes it
+function ns.PulseName(key)
+	for _, w in ipairs(WATCH) do
+		if w.key == key then return ns.SpellName(w.ids[1]) or key end
+	end
+	return key
+end
+
+-- /roguegod kick: shows it
+local function Test()
+	if not ns.IsRogue() then return end
+	local w = FirstWatched()
+	ns.PulseSpell(w.spell or w.ids[1])
+end
+ns.TestPulse = Test
+ns.commands.kick = Test
+ns.commands.patada = Test
+ns.commands.pulse = Test
+
+-- For the tests
+function ns.PulseState()
+	return { place = place, art = art, watch = WATCH, poller = poller, showing = showing }
+end
+
+local events = CreateFrame("Frame")
+events:RegisterEvent("PLAYER_LOGIN")
+events:SetScript("OnEvent", function(self, event, unit, _, spellID)
+	if event == "PLAYER_LOGIN" then
+		self:UnregisterEvent("PLAYER_LOGIN") -- built once
+		db = ns.db.pulse
+		place = CreateFrame("Frame", "RogueGodPulse", UIParent)
+		place:SetFrameStrata("HIGH")
+		place:SetSize(db.size, db.size)
+		place:Hide()
+		art = Draw(place)
+		place:SetScript("OnUpdate", function()
+			if playing then Animate() end
+		end)
+		ns.Movable(place, "pulse", DEFAULT_POINT, L.PULSE_NAME)
+		table.insert(ns.refreshers, ns.StylePulse)
+		Resolve()
+		self:RegisterEvent("SPELL_UPDATE_COOLDOWN")
+		self:RegisterEvent("SPELLS_CHANGED")
+		self:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+		ns.StylePulse()
+		Watch()
+	elseif event == "SPELLS_CHANGED" then
+		Resolve()
+		Watch()
+	elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+		if unit ~= "player" or not spellID or ns.IsSecret(spellID) then return end
+		local name = ns.SpellName(spellID)
+		for _, w in ipairs(WATCH) do
+			-- The same spell, maybe under another number
+			if w.spell and (spellID == w.spell or (name and name == ns.SpellName(w.spell))) then
+				w.own, w.castAt = true, GetTime()
+			end
+		end
+		Watch()
+	elseif event == "SPELL_UPDATE_COOLDOWN" then
+		Watch()
+	end
+end)

@@ -87,11 +87,11 @@ local defaults = {
 	-- Herbalism or Mining without its tracking on, out in the world (Gathering.lua, the family's)
 	gather = { enabled = true },
 	-- Flash Powder and Blinding Powder running low (Reagents.lua, the family's; not with Reagent Economy)
-	reagents = { enabled = true },
+	reagents = { enabled = true, buy = false },
 	-- A buff of yours someone in your group lacks (GroupBuffs.lua, the family's: a rogue has none)
 	groupBuffs = { enabled = true },
 	-- Gear under this % and bags with this few free slots (Repair.lua, the family's)
-	repair = { enabled = true, low = 25, bags = 2 },
+	repair = { enabled = true, low = 25, bags = 2, auto = false },
 	-- Death Mark (Subtlety): the seconds until the mark on your target goes off
 	deathMark = { enabled = true, size = 44, timerSize = 26, color = { r = 0.85, g = 0.2, b = 0.95 } },
 	-- A bar for each weapon's swing: main hand, off hand, thrown or ranged

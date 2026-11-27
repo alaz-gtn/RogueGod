@@ -61,6 +61,7 @@ local L = {
 	-- Your effects on your target, and Kick
 	TIMERS_NAME = "Effects on your target",
 	INTERRUPT_NAME = "Kick now",
+	TARGET_COMBAT_NAME = "Enemy in combat",
 
 	-- Riposte
 	REACTIVE_NAME = "Riposte",
@@ -121,6 +122,11 @@ local L = {
 	OPT_TIMERS = "Small icons beside your target's nameplate with the seconds your effects have left",
 	OPT_TIMERS_TEST = "See them",
 	TIMERS_HINT = "Only yours and only of what you know, each with its switch. The game itself writes the seconds (and Deadly Poison's stacks), so they work in combat too. They keep their order: one that isn't on leaves its spot empty. Without nameplates they go where you put them with Move displays.",
+	SEC_TARGET_COMBAT = "Enemy in combat",
+	OPT_TARGET_COMBAT = "Small crossed swords by your target while it's in combat",
+	OPT_TARGET_COMBAT_PLAYERS = "Only enemy players (for PvP)",
+	OPT_TARGET_COMBAT_TEST = "See them",
+	TARGET_COMBAT_HINT = "Out of combat, Vanish and Stealth can still take you to a Sap. At the top right of the nameplate, or where you put them with Move displays.",
 	SEC_INTERRUPT = "Interrupt",
 	OPT_INTERRUPT = "%s's icon by your target while it casts, it's ready and in reach",
 	OPT_INTERRUPT_TEST = "See it",
@@ -277,6 +283,7 @@ local L = {
 		"  /roguegod riposte  - try Riposte's icon, and what the game says of it",
 		"  /roguegod timers  - try the icons of your effects on your target",
 		"  /roguegod interrupt  - try Kick's warning",
+		"  /roguegod combat  - try the enemy-in-combat swords",
 		"  /roguegod gather  - the gathering tracking reminder on or off",
 		"  /roguegod deathmark  - try the Death Mark countdown",
 		"  /roguegod swing  - try the swing timers (swinglog: each swing in the chat)",
@@ -338,6 +345,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 
 	L.TIMERS_NAME = "Efectos en tu objetivo"
 	L.INTERRUPT_NAME = "Patada ya"
+	L.TARGET_COMBAT_NAME = "Enemigo en combate"
 
 	L.REACTIVE_NAME = "Riposte"
 	L.REACTIVE_NOT_KNOWN = "no conoces %s (un talento de Combate)."
@@ -391,6 +399,11 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 	L.OPT_TIMERS = "Iconos pequeños junto a la placa de tu objetivo con los segundos que les quedan a tus efectos"
 	L.OPT_TIMERS_TEST = "Verlos"
 	L.TIMERS_HINT = "Solo los tuyos y solo de lo que conoces, cada uno con su interruptor. Los segundos (y las cargas del Veneno mortal) los escribe el propio juego, así que también salen en combate. Mantienen su orden: el que no está deja su hueco. Sin placas van donde los pongas con Mover avisos."
+	L.SEC_TARGET_COMBAT = "Enemigo en combate"
+	L.OPT_TARGET_COMBAT = "Unas espadas cruzadas pequeñas junto a tu objetivo mientras está en combate"
+	L.OPT_TARGET_COMBAT_PLAYERS = "Solo jugadores enemigos (para PvP)"
+	L.OPT_TARGET_COMBAT_TEST = "Verlas"
+	L.TARGET_COMBAT_HINT = "Fuera de combate, Desvanecerse y Sigilo aún pueden llevarte a un Porrazo. Arriba a la derecha de la placa, o donde las pongas con Mover avisos."
 	L.SEC_INTERRUPT = "Interrupción"
 	L.OPT_INTERRUPT = "El icono de %s junto a tu objetivo cuando lanza algo, está lista y al alcance"
 	L.OPT_INTERRUPT_TEST = "Verlo"
@@ -544,6 +557,7 @@ if GetLocale() == "esES" or GetLocale() == "esMX" then
 		"  /picaro riposte  - probar el icono de Riposte y lo que dice el juego de ella",
 		"  /picaro temporizadores  - probar los iconos de tus efectos en el objetivo",
 		"  /picaro interrumpir  - probar el aviso de Patada",
+		"  /picaro combate  - probar las espadas de enemigo en combate",
 		"  /picaro recoleccion  - activar o quitar el aviso de rastreo de recolección",
 		"  /picaro marca  - probar la cuenta atrás de Death Mark",
 		"  /picaro golpes  - probar las barras de golpe (swinglog: cada golpe en el chat)",

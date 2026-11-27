@@ -671,6 +671,23 @@ local function Build()
 	y = Action(page, y, L.OPT_INTERRUPT_TEST, L.TRY, ns.TestInterrupt)
 	y = Hint(page, y, format(L.INTERRUPT_HINT, kickName))
 
+	-- Your enemy in combat or not
+	local tcombat = db.targetCombat
+	local function TargetCombatChanged()
+		ns.StyleTargetCombat()
+		ns.TestTargetCombat()
+	end
+	y = Section(page, y, L.SEC_TARGET_COMBAT)
+	y = Check(page, y, L.OPT_TARGET_COMBAT, function() return tcombat.enabled end,
+		function(v) tcombat.enabled = v TargetCombatChanged() end, SpellIcon(1856))
+	y = Check(page, y, L.OPT_TARGET_COMBAT_PLAYERS, function() return tcombat.playersOnly end,
+		function(v) tcombat.playersOnly = v ns.UpdateTargetCombat() end)
+	y = Choice(page, y, L.OPT_POSITION, { { "plate", L.POSITION.plate }, { "free", L.POSITION.free } },
+		function() return tcombat.anchor end, function(v) tcombat.anchor = v TargetCombatChanged() end)
+	y = Slider(page, y, L.OPT_SIZE, 12, 48, 1, function() return tcombat.size end, function(v) tcombat.size = v TargetCombatChanged() end)
+	y = Action(page, y, L.OPT_TARGET_COMBAT_TEST, L.TRY, ns.TestTargetCombat)
+	y = Hint(page, y, L.TARGET_COMBAT_HINT)
+
 	-- The protection potions' bar
 	local shield = db.barrier
 	local function ShieldChanged()

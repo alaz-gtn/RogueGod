@@ -130,7 +130,8 @@ UnitCanAttack = function() return G.target and G.target.hostile end
 UnitIsDead = function() return G.targetDead end
 UnitIsDeadOrGhost = function() return G.dead end
 UnitOnTaxi = function() return G.taxi end
-UnitAffectingCombat = function() return G.combat end
+UnitAffectingCombat = function(u) if u == "target" then return G.targetCombat end return G.combat end
+UnitIsPlayer = function(u) return u == "target" and G.target ~= nil and G.target.player or false end
 InCombatLockdown = function() return G.combat end
 CheckInteractDistance = function(_, i) if G.secretRange then return SECRET end return G.dist <= (i == 3 and 8 or 28) end
 GetUnitSpeed = function(u) return G.speed[u] or 0 end
@@ -1361,6 +1362,58 @@ ns.GroupBuffReminders = saved
 ns.UpdateGroupBuffs()
 check(not g1.shown, "back to the rogue's: none")
 
+
+# ---------------------------------------------------------------- Enemy in combat (for PvP)
+tf = ns.TargetCombatState().frame
+SWORDS = "Interface\\CharacterFrame\\UI-StateIcon"
+S.plate = lua.table()
+S.target = lua.table(hostile=True, player=True)
+S.targetCombat = False
+G.Fire("PLAYER_TARGET_CHANGED")
+check(not tf.shown, "an enemy player out of combat: no swords (Vanish, then Sap)")
+S.targetCombat = True
+G.Fire("UNIT_FLAGS", "target")
+check(tf.shown and tf.icon.tex == SWORDS and G.Same(tf.point[2], S.plate) and tf.point[1] == "BOTTOM" and tf.point[3] == "TOPRIGHT",
+      "in combat: the game's crossed swords at the top right of its nameplate")
+check(tf.width == 22 and tf.inner.alpha == 1 and not tf.inner.hiddenAlpha, "small, and read by the addon")
+S.target.player = False
+ns.UpdateTargetCombat()
+check(not tf.shown, "an NPC in combat: nothing, only players by default")
+db.targetCombat.playersOnly = False
+ns.UpdateTargetCombat()
+check(tf.shown, "every enemy if you want")
+db.targetCombat.playersOnly = True
+S.target.player = True
+S.targetCombat = G.Hidden(True)
+ns.UpdateTargetCombat()
+check(tf.shown and tf.inner.alpha == 1 and tf.inner.hiddenAlpha, "should the game hide the answer: it shows the swords itself")
+S.targetCombat = G.Hidden(False)
+ns.UpdateTargetCombat()
+check(tf.shown and tf.inner.alpha == 0 and tf.inner.hiddenAlpha, "or hides them")
+S.targetCombat = True
+S.target.hostile = False
+ns.UpdateTargetCombat()
+check(not tf.shown, "a friend: nothing")
+S.target.hostile = True
+S.targetDead = True
+G.Fire("UNIT_HEALTH", "target")
+check(not tf.shown, "dead: nothing")
+S.targetDead = False
+db.targetCombat.enabled = False
+ns.UpdateTargetCombat()
+check(not tf.shown, "switched off: nothing")
+db.targetCombat.enabled = True
+S.target = None
+S.plate = None
+S.targetCombat = None
+G.Fire("PLAYER_TARGET_CHANGED")
+check(not tf.shown, "no target: nothing")
+out = slash("combate" if es else "combat")
+check(tf.shown and G.Same(tf.point[2], ns.TargetCombatState().spot), "/roguegod combat: the swords on your spot")
+S.now = S.now + 5
+G.RunTimers()
+check(not tf.shown, "and gone")
+
 # ---------------------------------------------------------------- Moving the displays
 S.enchants = lua.table()
 ns.SetUnlocked(True)
@@ -1511,7 +1564,8 @@ S2.group = True
 S2.tracking = lua2.eval('{ { name = "Find Herbs", spellID = 2383, active = false } }')
 S2.durability = lua2.eval("{ [1] = { 5, 100 } }")
 S2.freeSlots = lua2.eval("{ [0] = 2, [1] = 0, [2] = 0, [3] = 0, [4] = 0 }")
-S2.target = lua2.table(hostile=True)
+S2.target = lua2.table(hostile=True, player=True)
+S2.targetCombat = True
 S2.dist = 3
 S2.combo = 5
 S2.cast = lua2.table("Fireball", False)

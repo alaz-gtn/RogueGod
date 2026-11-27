@@ -84,6 +84,8 @@ local defaults = {
 	},
 	-- Kick's icon glowing by your target while it casts, Kick is ready and in reach
 	interrupt = { enabled = true, size = 30 },
+	-- Small crossed swords by your target while it's in combat (for PvP: only players by default)
+	targetCombat = { enabled = true, playersOnly = true, size = 22, anchor = "plate" },
 	-- Herbalism or Mining without its tracking on, out in the world (Gathering.lua, the family's)
 	gather = { enabled = true },
 	-- Flash Powder and Blinding Powder running low (Reagents.lua, the family's; not with Reagent Economy)

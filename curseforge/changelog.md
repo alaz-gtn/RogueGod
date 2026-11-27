@@ -1,3 +1,7 @@
+# 1.2.0
+
+- **Enemy in combat**: small crossed swords at the top right of your target's nameplate while it's in combat. Out of combat, Vanish and Stealth can still take you to a Sap. By default only for enemy players, for PvP; an option shows them for every enemy, and you can move them. An idea from kandar, of the guild. `/roguegod combat` shows them.
+
 # 1.1.0
 
 - **Repair at a merchant** (an option, off by default): talking to a merchant who repairs fixes everything you wear and carry with your money, and says in the chat what it cost; without enough money it says so. Only this class's addon does it, so with every ...God addon on you pay once.

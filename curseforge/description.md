@@ -11,6 +11,7 @@
 - 🗡️ **Riposte**: its icon big in the middle after you parry
 - ⏳ **Your effects on your target**: Rupture, Garrote, Expose Armor, Kidney Shot, Deadly Poison's stacks and more, small beside its nameplate, with the seconds left
 - 🦶 **Kick now**: Kick glows by your target while it casts and Kick is ready and in reach
+- ⚔️ **Enemy in combat**: small crossed swords by your target while it's fighting, so you know whether Vanish can take you to a Sap (enemy players by default, for PvP)
 - 💀 **Death Mark countdown**: the seconds until your mark goes off (Forever's Subtlety talent)
 - ✨ **Big cooldowns back**: Vanish, Evasion, Sprint, Blind, Cold Blood, Adrenaline Rush, Blade Flurry, Preparation, Premeditation and Kick pop up big in the middle when they're ready again
 - ⏱️ **Swing timers**: main hand, off hand and thrown
@@ -30,6 +31,7 @@
 - 🗡️ **Riposte**: su icono en grande en el centro tras parar un golpe
 - ⏳ **Tus efectos en el objetivo**: Rupture, Garrote, Expose Armor, Kidney Shot, las cargas del Veneno mortal y más, pequeños junto a su placa, con los segundos que quedan
 - 🦶 **Patada ya**: Patada brilla junto a tu objetivo cuando lanza algo y la tienes lista y al alcance
+- ⚔️ **Enemigo en combate**: unas espadas cruzadas pequeñas junto a tu objetivo mientras pelea, para saber si Desvanecerse te puede llevar a un Porrazo (por defecto jugadores enemigos, para PvP)
 - 💀 **Cuenta atrás de Death Mark**: los segundos hasta que estalla tu marca (el talento de Sutileza de Forever)
 - ✨ **Cooldowns gordos que vuelven**: Desvanecerse, Evasión, Sprint, Ceguera, Sangre fría, Subidón de adrenalina, Aluvión de acero, Preparation, Premeditation y Patada salen en grande en el centro cuando vuelven
 - ⏱️ **Barras de golpe**: mano derecha, mano izquierda y arrojadiza
@@ -58,6 +60,7 @@ Forever hides your buffs, your cooldowns, your target's debuffs and maybe your c
 - **Riposte**: after you parry, its icon pops up big in the middle and stays while you can use it, grey while you lack the energy.
 - **Your effects on your target**: small icons with a thin black edge at the left of its nameplate: Rupture, Garrote, Expose Armor, Hemorrhage, Kidney Shot, Cheap Shot, Gouge, Blind, Sap and Deadly Poison with its stacks. Only yours, only of what you know, each with its switch.
 - **Kick now**: while your target casts or channels, Kick is off cooldown, you have the energy and the target is in melee reach, Kick's icon glows at the right of its nameplate.
+- **Enemy in combat**: the game's crossed swords at the top right of your target's nameplate while it's in combat; none out of combat, when Vanish and Stealth can still take you to a Sap. Enemy players only by default, every enemy if you want; you can move them.
 - **Death Mark**: the seconds until your mark on your target goes off, big, with a glow breathing behind.
 - **Cooldowns**: Vanish, Evasion, Sprint, Blind, Cold Blood, Adrenaline Rush, Blade Flurry, Preparation, Premeditation and Kick pop up big in the middle when they're ready again (Shank too if you want). Only the ones you know, each with its switch; the global cooldown doesn't count.
 - **Swing timers**: a bar for each weapon that lights up as the swing comes and flashes when it goes; in melee range only the melee ones. Blizzard's own can be hidden.
@@ -80,6 +83,7 @@ Forever hides your buffs, your cooldowns, your target's debuffs and maybe your c
 - `/roguegod riposte`: try Riposte's icon
 - `/roguegod timers` · `temporizadores`: try your effects on your target
 - `/roguegod interrupt` · `interrumpir`: try Kick's warning
+- `/roguegod combat` · `combate`: try the enemy-in-combat swords
 - `/roguegod deathmark` · `marca`: try the Death Mark countdown
 - `/roguegod swing` · `golpes`: try the swing timers
 - `/roguegod kick` · `patada`: try the cooldown pulse

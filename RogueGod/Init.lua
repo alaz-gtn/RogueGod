@@ -89,7 +89,7 @@ local defaults = {
 	-- Herbalism or Mining without its tracking on, out in the world (Gathering.lua, the family's)
 	gather = { enabled = true },
 	-- Flash Powder and Blinding Powder running low (Reagents.lua, the family's; not with Reagent Economy)
-	reagents = { enabled = true, buy = false },
+	reagents = { enabled = true, buy = false, map = true },
 	-- A buff of yours someone in your group lacks (GroupBuffs.lua, the family's: a rogue has none)
 	groupBuffs = { enabled = true },
 	-- Gear under this % and bags with this few free slots (Repair.lua, the family's)

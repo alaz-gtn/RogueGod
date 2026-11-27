@@ -1,3 +1,7 @@
+# 1.3.0
+
+- **Reagent vendors on the world map**: the vendors who sell the reagents of the spells you know (Flash Powder), only your faction's, each pin with the reagent's icon. Hover one for what it has of yours and how many you carry; click it for a waypoint (TomTom's if you have it). None with Reagent Economy. An option in the reagents section turns it off. Data from QuestieDB. If you update with the game open, restart it: the addon brings a new Libs folder.
+
 # 1.2.0
 
 - **Enemy in combat**: small crossed swords at the top right of your target's nameplate while it's in combat. Out of combat, Vanish and Stealth can still take you to a Sap. By default only for enemy players, for PvP; an option shows them for every enemy, and you can move them. An idea from kandar, of the guild. `/roguegod combat` shows them.

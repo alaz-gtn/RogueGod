@@ -94,6 +94,7 @@ local defaults = {
 	groupBuffs = { enabled = true },
 	-- Gear under this % and bags with this few free slots (Repair.lua, the family's)
 	repair = { enabled = true, low = 25, bags = 2, auto = false },
+	groupNeeds = { enabled = true, anywhere = false, blessing = "wisdom" },
 	-- Death Mark (Subtlety): the seconds until the mark on your target goes off
 	deathMark = { enabled = true, size = 44, timerSize = 26, color = { r = 0.85, g = 0.2, b = 0.95 } },
 	-- A bar for each weapon's swing: main hand, off hand, thrown or ranged

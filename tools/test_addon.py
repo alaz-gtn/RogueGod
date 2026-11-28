@@ -88,11 +88,11 @@ GetInventoryItemID = function(_, slot) return G.equip[slot] end
 GetInventoryItemTexture = function(_, slot) local id = G.equip[slot] return id and id * 10 end
 UnitAttackSpeed = function() return 1.8, 1.4 end
 UnitRangedDamage = function() return 2.2 end
-Enum = { NumericRuleFormatRounding = { Up = 2 }, WeaponSlot = { MainHand = 1, OffHand = 2 },
-  ItemEnchantType = { Temporary = 1, Imbue = 2 }, PowerType = { ComboPoints = 4 },
+Enum = { NumericRuleFormatRounding = { Up = 2 }, WeaponSlot = { MainHand = 0, OffHand = 1, Ranged = 2 },
+  ItemEnchantType = { None = 0, Permanent = 1, Temporary = 2, Imbue = 3 }, PowerType = { ComboPoints = 4 },
   StatusBarTimerDirection = { RemainingTime = 0, ElapsedTime = 1 }, LuaCurveType = { Linear = 0 } }
--- The poison on each weapon: by hand ("main", "off"), { seconds left, charges }
-WEAPON_SLOTS = { [1] = "main", [2] = "off" }
+-- The poison on each weapon: by hand ("main", "off"), { seconds left, charges[, enchant type] }
+WEAPON_SLOTS = { [0] = "main", [1] = "off" }
 
 UnitClass = function() return "Class", G.class end
 UnitLevel = function() return G.level end
@@ -154,7 +154,8 @@ C_Item = {
     if G.secretEnchant then return SECRET end
     local e = G.enchants[WEAPON_SLOTS[slot]]
     if not e then return {} end
-    return { { hasEnchant = true, enchantType = 1, timeLeft = e[1] * 1000, charges = e[2], enchantID = 7 } }
+    local kind = e[3] or 2
+    return { [kind] = { hasEnchant = true, enchantType = kind, timeLeft = e[1] * 1000, charges = e[2], enchantID = 7 } }
   end,
 }
 ITEM_YARDS = {}
@@ -558,7 +559,15 @@ check(xs == [-50, 0, 50], f"side by side, centred: {xs}")
 # A poison on: fresh, gone; running out: back with the time left
 S.enchants = lua.table(main=lua.table(1500, 60))
 G.Fire("UNIT_INVENTORY_CHANGED", "player")
-check(reminders() == ["off", "stock"], "the main hand poisoned: its reminder goes")
+check(reminders() == ["off", "stock"], "the main hand poisoned: its reminder goes (the game's list read with pairs)")
+S.enchants.main = lua.table(1500, 60, 1)
+G.Fire("UNIT_INVENTORY_CHANGED", "player")
+check("main" in reminders(), "a permanent enchant isn't a poison")
+S.enchants.main = lua.table(1500, 60, 3)
+G.Fire("UNIT_INVENTORY_CHANGED", "player")
+check("main" not in reminders(), "an imbue that runs out counts")
+S.enchants.main = lua.table(1500, 60)
+G.Fire("UNIT_INVENTORY_CHANGED", "player")
 S.enchants.main = lua.table(150, 60)
 G.Fire("UNIT_INVENTORY_CHANGED", "player")
 check(reminders() == ["main", "off", "stock"] and pinfo("main")[4] == "2:30" and pinfo("main")[3] == "",
@@ -576,12 +585,14 @@ S.enchants.main = None
 ns.UpdatePoisons()
 check("main" in reminders() and pinfo("main")[3] == "8", "hidden: the last it said stands")
 out = slash("venenos" if es else "poisons")
-check(len(out) == 2 and L.POISON_HIDDEN in out[0], f"/roguegod poisons says it can't see them now: {out}")
+check(len(out) == 3 and L.POISON_HIDDEN in out[0] and "secret" in out[2], f"/roguegod poisons says it can't see them now: {out}")
 S.secretEnchant = False
 ns.UpdatePoisons()
 check("main" in reminders() and pinfo("main")[3] == "", "readable again: no poison")
 out = slash("poisons")
 check("Instant Poison 10" in out[1] and "Deadly Poison 3" in out[1], f"and what's in the bags, by kind: {out}")
+check(len(out) == 3 and "[2] on type 2" not in out[2] and "C_Item.GetWeaponEnchantInfo" in out[2] and "empty" in out[2],
+      f"and the game's own answer, as it comes: {out[2] if len(out) > 2 else out}")
 
 # In a fight: the hands stay, shopping waits, the clicks go
 fight(True)

@@ -33,7 +33,9 @@ local byItem = {} -- item: its kind
 for kind, ranks in pairs(ns.POISONS) do
 	for _, rank in ipairs(ranks) do byItem[rank[1]] = kind end
 end
-local enchants = { main = false, off = false } -- the poison on each hand: { left, charges } or false
+-- The poison on each hand: { left, charges } or false; nil until the game has said once, so a weapon
+-- isn't taken for unpoisoned before the addon knows
+local enchants
 local readable = false -- whether the game said, the last time it was asked
 local applying -- a poison just cast: { kind, at, before }
 local casting -- one being cast: the weapons as it started
@@ -151,11 +153,18 @@ local function ReadEnchants()
 			local list = C_Item.GetWeaponEnchantInfo(Enum.WeaponSlot[hand.enum])
 			if ns.IsSecret(list) then return nil end
 			local found = false
-			for _, e in ipairs(list or {}) do
-				if ns.IsSecret(e) or AnySecret(e.hasEnchant, e.enchantType, e.timeLeft, e.charges) then return nil end
-				-- A poison is a temporary enchant (so is a sharpening stone)
-				if e.hasEnchant and e.enchantType == types.Temporary then
-					found = { left = (e.timeLeft or 0) / 1000, charges = e.charges or 0 }
+			-- Every entry, as Blizzard's own buff frame takes them: the list isn't a plain sequence
+			-- from 1, so ipairs saw nothing and every weapon looked unpoisoned (1.0.0 to 1.4.0)
+			for _, e in pairs(type(list) == "table" and list or {}) do
+				if ns.IsSecret(e) then return nil end
+				if type(e) == "table" then
+					if AnySecret(e.hasEnchant, e.enchantType, e.timeLeft, e.charges) then return nil end
+					-- One that runs out: a poison or a sharpening stone (temporary), or an imbue; a poison
+					-- first when both are on. Never a permanent enchant
+					if e.hasEnchant and e.enchantType ~= types.Permanent
+						and (not found or e.enchantType == types.Temporary) then
+						found = { left = (e.timeLeft or 0) / 1000, charges = e.charges or 0 }
+					end
 				end
 			end
 			out[hand.key] = found
@@ -239,6 +248,11 @@ local function UpdateHand(hand, slot, sample)
 	local item = ApplyItem(hand) or BestItem(ns.PoisonWanted(hand))
 	if sample then
 		Paint(f, ItemIcon(item), hand == "main", tag, hand == "off" and "8" or nil, hand == "off" and Clock(155) or nil)
+		return
+	end
+	-- Nothing said yet: no reminder rather than a wrong one
+	if not enchants then
+		f:Hide()
 		return
 	end
 	local e = enchants[hand]
@@ -348,7 +362,7 @@ local function HandTooltip(hand, slot)
 		tip:AddLine(hand == "main" and L.HAND_MAIN or L.HAND_OFF)
 		local name = weapon and ItemName(weapon)
 		if name then tip:AddLine(name, 1, 1, 1) end
-		local e = enchants[hand]
+		local e = enchants and enchants[hand]
 		if e then
 			tip:AddLine(format(L.POISON_LEFT, Clock(e.left), e.charges), 1, 0.82, 0)
 		else
@@ -371,11 +385,30 @@ local function StockTooltip(tip)
 	tip:AddLine(format(L.POISON_STOCK_HINT, db.stockLow), 0.7, 0.7, 0.7, true)
 end
 
+-- What the game hands over for a hand, as it comes: each entry's key, kind, seconds and charges
+local function Raw(hand)
+	if not (C_Item and C_Item.GetWeaponEnchantInfo and Enum and Enum.WeaponSlot) then return "-" end
+	local list = C_Item.GetWeaponEnchantInfo(Enum.WeaponSlot[hand.enum])
+	if ns.IsSecret(list) then return "secret" end
+	local parts = {}
+	for key, e in pairs(type(list) == "table" and list or {}) do
+		if ns.IsSecret(e) or type(e) ~= "table" then
+			parts[#parts + 1] = format("[%s] ?", tostring(key))
+		elseif AnySecret(e.hasEnchant, e.enchantType, e.timeLeft, e.charges) then
+			parts[#parts + 1] = format("[%s] secret", tostring(key))
+		else
+			parts[#parts + 1] = format("[%s] %s type %s, %ds, %s ch", tostring(key), e.hasEnchant and "on" or "off",
+				tostring(e.enchantType), floor((e.timeLeft or 0) / 1000), tostring(e.charges))
+		end
+	end
+	return #parts > 0 and table.concat(parts, " ") or "empty"
+end
+
 -- What it reads, for /roguegod poisons
 local function Report()
 	local parts = {}
 	for _, hand in ipairs(HANDS) do
-		local e = enchants[hand.key]
+		local e = enchants and enchants[hand.key]
 		local state = not HasWeapon(hand.slot) and L.POISON_NO_WEAPON
 			or e and format(L.POISON_LEFT, Clock(e.left), e.charges) or L.POISON_NONE
 		parts[#parts + 1] = format("%s: %s (%s)", hand.key == "main" and L.HAND_MAIN or L.HAND_OFF, state,
@@ -388,6 +421,8 @@ local function Report()
 		if n > 0 then counts[#counts + 1] = format("%s %d", ns.PoisonName(kind), n) end
 	end
 	ns.Print(format(L.POISON_BAGS, #counts > 0 and table.concat(counts, ", ") or L.NONE))
+	-- And the game's own answer, to tell what it hands over if something looks wrong
+	ns.Print(format("C_Item.GetWeaponEnchantInfo: %s %s; %s %s", L.HAND_MAIN_SHORT, Raw(HANDS[1]), L.HAND_OFF_SHORT, Raw(HANDS[2])))
 end
 ns.commands.poisons = Report
 ns.commands.venenos = Report
@@ -453,7 +488,7 @@ events:SetScript("OnEvent", function(self, event, unit, _, spellID)
 			if ItemName(item) == name then
 				if event == "UNIT_SPELLCAST_START" or not (casting and casting.kind == kind and GetTime() - casting.at < 5) then
 					local before = {}
-					for _, hand in ipairs(HANDS) do before[hand.key] = enchants[hand.key] end
+					for _, hand in ipairs(HANDS) do before[hand.key] = enchants and enchants[hand.key] end
 					casting = { kind = kind, at = GetTime(), before = before }
 				end
 				if event == "UNIT_SPELLCAST_SUCCEEDED" then

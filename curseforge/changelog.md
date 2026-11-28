@@ -1,3 +1,7 @@
+# 1.4.1
+
+- **Poison reminders** no longer show on weapons that already have their poison: the game hands the weapon's enchants over in a list the addon read the wrong way, so every weapon looked unpoisoned. Imbues that run out count too; permanent enchants don't. Until the game has said, there's no reminder rather than a wrong one. `/roguegod poisons` also shows what the game hands over.
+
 # 1.4.0
 
 - **Missing buffs row** in dungeons and raids: a small row with the buffs your group can give you and you don't have (Arcane Intellect with a mage in the group, Fortitude with a priest, Mark of the Wild with a druid, a blessing per paladin). Click one to ask for it in the group chat ("Missing Arcane Intellect"); the paladin's lets you pick the blessing to ask for, and remembers it. Your own class's buffs are left out, and nothing in combat. Drag it with Move displays; an option turns it off, another shows it outside dungeons too.

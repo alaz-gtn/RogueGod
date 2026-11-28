@@ -2,6 +2,7 @@
 
 - **Cooldown pulses**: in a fight, instant abilities one after another keep the global cooldown running, and the game hides whose cooldown it is; spells that weren't cooling down (Vanish, Evasion, Blind...) could then pulse as if they had come back. Now the global cooldown's own state is checked, and its time no longer counts. An ability you used still pulses when its own cooldown is over.
 - **Pulses after a silence or a stun**: while you're silenced, stunned or locked out of a school, the game shows every ability cooling down, and when that ended Kick and the big cooldowns could pulse as if they had come back. That time no longer counts. An ability that was already cooling down before still pulses when it's back.
+- **Missing buffs row**: no more Lua error ("Auras cannot be accessed when secret while tainted") in a fight. When the game hides buffs, the addon checks before reading them, and it skips party members who are in combat.
 
 # 1.4.1
 

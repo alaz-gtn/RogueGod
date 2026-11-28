@@ -1122,6 +1122,28 @@ S.now = S.now + 1
 pplace.scripts.OnUpdate(pplace, 0.1)
 G.COOLDOWNS[61304] = None
 G.COOLDOWNS[1766] = None
+# Shooting (Shoot or Throw, repeating): each shot shows the abilities cooling down, its time hidden,
+# the global one not running, so Kick's timer passes for its own. MageGod 1.5.4's case
+G.Fire("START_AUTOREPEAT_SPELL")
+for _ in range(10):
+    gcd(False)
+    hidden_gcd()
+    G.Fire("SPELL_UPDATE_COOLDOWN")
+    for _ in range(8):
+        S.now = S.now + 0.2
+        poll()
+check(not pplace.shown, "shooting: no pulse for Kick while it shoots")
+G.Fire("STOP_AUTOREPEAT_SPELL")
+for _ in range(8):
+    S.now = S.now + 0.2
+    poll()
+cooldown(1766, isActive=False, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET)
+poll()
+check(not pplace.shown, "the shooting stopped, its last shot over: no pulse")
+S.now = S.now + 3
+pplace.scripts.OnUpdate(pplace, 0.1)
+G.COOLDOWNS[61304] = None
+G.COOLDOWNS[1766] = None
 
 # ---------------------------------------------------------------- Range and aggro
 rng = G.NAMED["RogueGodRange"]

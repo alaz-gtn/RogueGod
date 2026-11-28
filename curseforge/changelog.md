@@ -1,3 +1,7 @@
+# 1.4.3
+
+- **Pulses after shooting**: while you shoot with a repeating ranged attack (Shoot or Throw), every shot makes the game show your abilities cooling down for a moment, and when you stopped, Kick and the big cooldowns could pulse as if they had come back. While you shoot, and for a moment after the last shot, that no longer counts.
+
 # 1.4.2
 
 - **Cooldown pulses**: in a fight, instant abilities one after another keep the global cooldown running, and the game hides whose cooldown it is; spells that weren't cooling down (Vanish, Evasion, Blind...) could then pulse as if they had come back. Now the global cooldown's own state is checked, and its time no longer counts. An ability you used still pulses when its own cooldown is over.

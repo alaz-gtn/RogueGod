@@ -95,6 +95,13 @@ local function Locked(spell)
 	end
 end
 
+-- Shooting (Shoot or Throw, repeating): every shot shows your abilities cooling down for a moment,
+-- one after another, and that isn't theirs. Until a little after the last shot (MageGod 1.5.4)
+local shooting, shotUntil = false, 0
+local function Shooting(now)
+	return shooting or now < shotUntil
+end
+
 -- Is that its own cooldown and not the global one? nil when the game won't say
 local function Own(spell, info)
 	local duration = info.duration
@@ -199,7 +206,7 @@ local function Check(w, now)
 	local stale = w.blind and now - w.blind > 1
 	w.blind = nil
 	-- Half a second more: the game may say the silence is over a moment before the spells
-	if cooling and not w.real and Locked(w.spell) then w.lockedAt = now end
+	if cooling and not w.real and (Shooting(now) or Locked(w.spell)) then w.lockedAt = now end
 	if cooling and not w.real and w.lockedAt and now - w.lockedAt < 0.5 then
 		-- What it shows now may be the silence's: its wait starts again when that is over
 		w.own, w.since = false, now
@@ -308,6 +315,8 @@ events:SetScript("OnEvent", function(self, event, unit, _, spellID)
 		Resolve()
 		self:RegisterEvent("SPELL_UPDATE_COOLDOWN")
 		self:RegisterEvent("SPELLS_CHANGED")
+		pcall(self.RegisterEvent, self, "START_AUTOREPEAT_SPELL") -- an event the game doesn't have would stop the file
+		pcall(self.RegisterEvent, self, "STOP_AUTOREPEAT_SPELL")
 		self:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 		ns.StylePulse()
 		Watch()
@@ -323,6 +332,12 @@ events:SetScript("OnEvent", function(self, event, unit, _, spellID)
 				w.own, w.castAt = true, GetTime()
 			end
 		end
+		Watch()
+	elseif event == "START_AUTOREPEAT_SPELL" then
+		shooting = true
+		Watch()
+	elseif event == "STOP_AUTOREPEAT_SPELL" then
+		shooting, shotUntil = false, GetTime() + 2.5 -- the last shot's wait
 		Watch()
 	elseif event == "SPELL_UPDATE_COOLDOWN" then
 		Watch()

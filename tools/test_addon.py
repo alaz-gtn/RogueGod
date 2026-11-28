@@ -1005,6 +1005,48 @@ check(pplace.shown and pul.art.icon.tex == 1766, "/roguegod kick shows it")
 S.now = S.now + 1
 pplace.scripts.OnUpdate(pplace, 0.1)
 
+# In combat, instant spells one after another: the global cooldown never stops, and the game
+# won't say whose cooldown it is (Kick's timer may even count the global one). MageGod 1.5.1's case
+def gcd(active):
+    G.COOLDOWNS[61304] = lua.table(isActive=active, duration=G.SECRET, startTime=G.SECRET)
+
+
+def hidden_gcd():
+    cooldown(1766, isActive=True, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET)
+
+
+for _ in range(5):
+    gcd(True)
+    hidden_gcd()
+    G.Fire("SPELL_UPDATE_COOLDOWN")
+    for _ in range(7):
+        S.now = S.now + 0.2
+        poll()
+gcd(False)
+cooldown(1766, isActive=False, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET)
+poll()
+check(not pplace.shown, "in combat, five global cooldowns in a row: no pulse for Kick")
+# Kick cast in a fight, unseen: once the global cooldown is over it still cools down, so it's its own
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", G.SECRET)
+gcd(True)
+hidden_gcd()
+G.Fire("SPELL_UPDATE_COOLDOWN")
+S.now = S.now + 1
+gcd(False)
+poll()
+for i in range(6):
+    gcd(i % 2 == 0)
+    S.now = S.now + 1.5
+    poll()
+cooldown(1766, isActive=False, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET)
+gcd(True)
+poll()
+check(pplace.shown and pul.art.icon.tex == 1766, "in combat, Kick back after 10 s, even under other global cooldowns: pulse")
+S.now = S.now + 1
+pplace.scripts.OnUpdate(pplace, 0.1)
+G.COOLDOWNS[61304] = None
+G.COOLDOWNS[1766] = None
+
 # ---------------------------------------------------------------- Range and aggro
 rng = G.NAMED["RogueGodRange"]
 

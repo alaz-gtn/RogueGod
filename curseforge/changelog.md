@@ -1,3 +1,7 @@
+# 1.4.2
+
+- **Cooldown pulses**: in a fight, instant abilities one after another keep the global cooldown running, and the game hides whose cooldown it is; spells that weren't cooling down (Vanish, Evasion, Blind...) could then pulse as if they had come back. Now the global cooldown's own state is checked, and its time no longer counts. An ability you used still pulses when its own cooldown is over.
+
 # 1.4.1
 
 - **Poison reminders** no longer show on weapons that already have their poison: the game hands the weapon's enchants over in a list the addon read the wrong way, so every weapon looked unpoisoned. Imbues that run out count too; permanent enchants don't. Until the game has said, there's no reminder rather than a wrong one. `/roguegod poisons` also shows what the game hands over.

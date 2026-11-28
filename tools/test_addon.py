@@ -1144,6 +1144,55 @@ S.now = S.now + 3
 pplace.scripts.OnUpdate(pplace, 0.1)
 G.COOLDOWNS[61304] = None
 G.COOLDOWNS[1766] = None
+# In combat the game may say nothing of the global cooldown (no 61304), or say it never runs, and
+# every time is hidden: one global cooldown after another shows Kick and Sinister Strike cooling down
+# together. Sinister Strike has no cooldown of its own, so that isn't Kick's. MageGod 1.5.5's case
+check(ns.PulseState().reference == 1752, "Sinister Strike known: it's asked about the global cooldown")
+fight(True)
+G.COOLDOWNS[61304] = None
+
+
+def both_cooling(active, only=(1752, 1766)):
+    for i in only:
+        G.COOLDOWNS[i] = lua.table(isActive=active, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET)
+
+
+def four_globals():
+    for _ in range(4):
+        both_cooling(True)
+        G.Fire("SPELL_UPDATE_COOLDOWN")
+        for _ in range(7):
+            S.now = S.now + 0.2
+            poll()
+    both_cooling(False)
+    G.Fire("SPELL_UPDATE_COOLDOWN")
+
+
+four_globals()
+check(not pplace.shown, "in combat, four global cooldowns in a row, the game saying nothing of them: no pulse for Kick")
+G.COOLDOWNS[61304] = lua.table(isActive=False, duration=0, startTime=0)
+four_globals()
+check(not pplace.shown, "the game says the global cooldown isn't running, and Kick cools down with Sinister Strike: no pulse")
+G.COOLDOWNS[61304] = None
+# Kick cast in the fight, unseen: once Sinister Strike is ready it still cools down, so it's its own
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", G.SECRET)
+both_cooling(True)
+G.Fire("SPELL_UPDATE_COOLDOWN")
+S.now = S.now + 1
+both_cooling(False, (1752,))
+poll()
+check(kick.own, "Kick cooling down with Sinister Strike ready: its own")
+for _ in range(9):
+    S.now = S.now + 1
+    poll()
+both_cooling(False, (1766,))
+poll()
+check(pplace.shown and pul.art.icon.tex == 1766, "Kick back, after other global cooldowns: its pulse")
+S.now = S.now + 1
+pplace.scripts.OnUpdate(pplace, 0.1)
+fight(False)
+for i in (1752, 1766):
+    G.COOLDOWNS[i] = None
 
 # ---------------------------------------------------------------- Range and aggro
 rng = G.NAMED["RogueGodRange"]

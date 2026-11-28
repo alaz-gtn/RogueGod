@@ -1,3 +1,7 @@
+# 1.4.4
+
+- **Cooldown pulses in a fight**: when the game said nothing about the global cooldown, or said it wasn't running, abilities used one after another could still make Kick or the big cooldowns pulse without being used. Now Sinister Strike, which has no cooldown of its own, settles it: while it's cooling down too, it's the global cooldown (or a stun, or a shot), and that time doesn't count. An ability still cooling down while Sinister Strike is ready is on its own cooldown, and pulses when it's back.
+
 # 1.4.3
 
 - **Pulses after shooting**: while you shoot with a repeating ranged attack (Shoot or Throw), every shot makes the game show your abilities cooling down for a moment, and when you stopped, Kick and the big cooldowns could pulse as if they had come back. While you shoot, and for a moment after the last shot, that no longer counts.

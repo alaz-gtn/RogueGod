@@ -102,6 +102,22 @@ local function Shooting(now)
 	return shooting or now < shotUntil
 end
 
+-- Sinister Strike, from level 1: no cooldown of its own, but it waits for the global cooldown, and a
+-- stun or a shot shows it cooling down too. While it's ready none of that is running, so a spell still
+-- cooling down is on its own cooldown. MageGod 1.5.5's SHARED, with this one alone to ask: which of
+-- the rogue's cooldowns wait for the global one isn't known for sure, and one that didn't would be
+-- ready during it and pass a global cooldown for another's own. Read once per look
+local REFERENCE_IDS = { 1752 }
+local reference -- the rank you know
+local referenceCooling
+
+-- Is it cooling down on its own? true: Sinister Strike is ready. false: it's cooling down too, and it
+-- has no cooldown of its own. nil when it can't tell (the game won't say, in combat or before login)
+local function Alone()
+	if referenceCooling == false then return true end
+	if referenceCooling == true then return false end
+end
+
 -- Is that its own cooldown and not the global one? nil when the game won't say
 local function Own(spell, info)
 	local duration = info.duration
@@ -207,10 +223,15 @@ local function Check(w, now)
 	w.blind = nil
 	-- Half a second more: the game may say the silence is over a moment before the spells
 	if cooling and not w.real and (Shooting(now) or Locked(w.spell)) then w.lockedAt = now end
+	local alone
+	if cooling and not w.real and not w.own then alone = Alone() end
 	if cooling and not w.real and w.lockedAt and now - w.lockedAt < 0.5 then
 		-- What it shows now may be the silence's: its wait starts again when that is over
 		w.own, w.since = false, now
+	elseif alone == false then
+		w.since = now -- Sinister Strike too: the global cooldown, a stun or a shot. Its wait starts afresh
 	elseif cooling then
+		if alone then w.own, w.real = true, true end
 		local own = not w.own and Own(w.spell, info)
 		if own then w.own, w.real = true, true end
 		-- Only the global cooldown, as the game says: its time doesn't count. Spells cast one after
@@ -250,6 +271,7 @@ poller:SetScript("OnUpdate", function(self, elapsed)
 	if waited < POLL then return end
 	waited = 0
 	local now, any = GetTime(), false
+	referenceCooling = reference and Cooling(reference)
 	for _, w in ipairs(WATCH) do
 		Check(w, now)
 		any = any or Busy(w)
@@ -259,6 +281,7 @@ end)
 
 local function Watch()
 	local now, any = GetTime(), false
+	referenceCooling = reference and Cooling(reference)
 	for _, w in ipairs(WATCH) do
 		Check(w, now)
 		any = any or Busy(w)
@@ -270,6 +293,7 @@ local function Resolve()
 	for _, w in ipairs(WATCH) do
 		w.spell = ns.KnownSpell(w.ids)
 	end
+	reference = ns.KnownSpell(REFERENCE_IDS)
 end
 
 -- The spell's name as the game writes it
@@ -293,7 +317,7 @@ ns.commands.pulse = Test
 
 -- For the tests
 function ns.PulseState()
-	return { place = place, art = art, watch = WATCH, poller = poller, showing = showing }
+	return { place = place, art = art, watch = WATCH, poller = poller, showing = showing, reference = reference }
 end
 
 local events = CreateFrame("Frame")

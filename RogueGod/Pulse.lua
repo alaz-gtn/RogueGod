@@ -6,7 +6,10 @@ local L = ns.L
 -- fast. Shank, every 10 seconds, only if you pick it. MageGod's pulse for Blink, for several
 -- spells; only the ones you know. In combat Forever hides how long a cooldown
 -- has left, but not whether it is running: the pulse comes when a spell goes from cooling down to
--- ready, if that was its own cooldown and not the global one
+-- ready, if that was its own cooldown and not the global one, nor a silence's or a stun's.
+-- Each one's state: spell (the one you know), since (first seen cooling down), own (known to be its
+-- own cooldown), real (seen cooling down as its own), lockedAt (last seen while you couldn't cast),
+-- castAt (when you last cast it), blind (since when the game won't say whether it is cooling down)
 local WATCH = {
 	{ key = "kick", ids = { 1766 } },
 	{ key = "shank", ids = { 1329283, 1329549 } }, -- Forever's, level 24
@@ -77,6 +80,19 @@ local function GlobalRunning()
 		active = duration > 0
 	end
 	return active and true or false
+end
+
+-- Silenced, stunned, or your school locked out: the game shows every spell cooling down until it
+-- ends, and that says nothing about their own cooldowns. nil when the game won't say (MageGod 1.5.2)
+local function Locked(spell)
+	if C_Spell.GetSpellLossOfControlCooldown then
+		local _, duration = C_Spell.GetSpellLossOfControlCooldown(spell)
+		if type(duration) == "number" and not ns.IsSecret(duration) and duration > 0 then return true end
+	end
+	if C_LossOfControl and C_LossOfControl.GetActiveLossOfControlDataCount then
+		local count = C_LossOfControl.GetActiveLossOfControlDataCount()
+		if type(count) == "number" and not ns.IsSecret(count) then return count > 0 end
+	end
 end
 
 -- Is that its own cooldown and not the global one? nil when the game won't say
@@ -182,15 +198,21 @@ local function Check(w, now)
 	-- After a stretch where the game wouldn't say, what it says now may be old news
 	local stale = w.blind and now - w.blind > 1
 	w.blind = nil
-	if cooling then
+	-- Half a second more: the game may say the silence is over a moment before the spells
+	if cooling and not w.real and Locked(w.spell) then w.lockedAt = now end
+	if cooling and not w.real and w.lockedAt and now - w.lockedAt < 0.5 then
+		-- What it shows now may be the silence's: its wait starts again when that is over
+		w.own, w.since = false, now
+	elseif cooling then
 		local own = not w.own and Own(w.spell, info)
-		if own then w.own = true end
+		if own then w.own, w.real = true, true end
 		-- Only the global cooldown, as the game says: its time doesn't count. Spells cast one after
 		-- another chain them for longer than any one, and that isn't the spell's own coming back.
 		-- In combat it may not say whose it is: while the global one runs, the wait doesn't start
 		local global = not w.own and own == nil and GlobalRunning()
 		if w.own then
 			w.since = w.since or now
+			w.real = true
 		elseif own == false or global and not w.real then
 			w.since = now -- the global one, or maybe: its wait starts afresh
 		else
@@ -202,9 +224,9 @@ local function Check(w, now)
 			and not UnitIsDeadOrGhost("player") then
 			ns.PulseSpell(w.spell)
 		end
-		w.since, w.own, w.real = nil, false, nil
+		w.since, w.own, w.real, w.lockedAt = nil, false, nil, nil
 	elseif w.own and w.castAt and now - w.castAt > 1 then
-		w.own = false -- the cast never showed a cooldown
+		w.own, w.real = false, nil -- the cast never showed a cooldown
 	end
 end
 

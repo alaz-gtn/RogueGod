@@ -124,6 +124,10 @@ C_Spell.GetSpellCooldownDuration = function(id)
   local cd = COOLDOWNS[id]
   return { IsZero = function() if cd and cd.secretZero then return SECRET end return not (cd and cd.isActive and not cd.gcd) end }
 end
+G.LOC = 0
+C_LossOfControl = { GetActiveLossOfControlDataCount = function() return G.LOC end }
+LOCKOUT = {}
+C_Spell.GetSpellLossOfControlCooldown = function(id) return 0, LOCKOUT[id] or 0 end
 C_NamePlate = { GetNamePlateForUnit = function() return G.plate end }
 UnitExists = function(u) if u == "target" then return G.target ~= nil end return true end
 UnitCanAttack = function() return G.target and G.target.hostile end
@@ -1042,6 +1046,78 @@ cooldown(1766, isActive=False, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.
 gcd(True)
 poll()
 check(pplace.shown and pul.art.icon.tex == 1766, "in combat, Kick back after 10 s, even under other global cooldowns: pulse")
+S.now = S.now + 1
+pplace.scripts.OnUpdate(pplace, 0.1)
+G.COOLDOWNS[61304] = None
+
+# A mob silences you: every spell shows cooling down for 4 s, and none of them was. MageGod 1.5.2's
+S.LOC = 1
+for _ in range(20):
+    hidden_gcd()
+    S.now = S.now + 0.2
+    poll()
+S.LOC = 0
+cooldown(1766, isActive=False, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET)
+poll()
+check(not pplace.shown, "a silence ending: no pulse for Kick")
+S.LOC = 1
+cooldown(1766, isActive=True, duration=4, startTime=S.now, isOnGCD=False)
+G.Fire("SPELL_UPDATE_COOLDOWN")
+for _ in range(20):
+    S.now = S.now + 0.2
+    poll()
+S.LOC = 0  # the game says it's over a moment before the spells
+S.now = S.now + 0.2
+poll()
+cooldown(1766, isActive=False, duration=0, startTime=0, isOnGCD=False)
+S.now = S.now + 0.1
+poll()
+check(not pplace.shown, "a silence ending, its time showing: no pulse")
+# Only Kick's school locked out, the count not saying: the spell's own lockout does
+G.LOCKOUT[1766] = 4
+cooldown(1766, isActive=True, duration=4, startTime=S.now, isOnGCD=False)
+G.Fire("SPELL_UPDATE_COOLDOWN")
+for _ in range(20):
+    S.now = S.now + 0.2
+    poll()
+G.LOCKOUT[1766] = None
+S.now = S.now + 0.2
+poll()
+cooldown(1766, isActive=False, duration=0, startTime=0, isOnGCD=False)
+S.now = S.now + 0.1
+poll()
+check(not pplace.shown, "a school locked out, ending: no pulse")
+# Kick already cooling down when the silence comes: it still pulses when it's back
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1766)
+cooldown(1766, isActive=True, duration=10, startTime=S.now, isOnGCD=False)
+G.Fire("SPELL_UPDATE_COOLDOWN")
+S.LOC = 1
+S.now = S.now + 4
+poll()
+S.LOC = 0
+S.now = S.now + 6
+cooldown(1766, isActive=False, duration=0, startTime=0, isOnGCD=False)
+poll()
+check(pplace.shown and pul.art.icon.tex == 1766, "cooling down before a silence: its pulse still comes")
+S.now = S.now + 1
+pplace.scripts.OnUpdate(pplace, 0.1)
+# The same in a fight, the times hidden and one global cooldown after another the whole time:
+# Kick was seen as its own before the stun, and that still holds when the stun is over
+G.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", 1766)
+gcd(True)
+cooldown(1766, isActive=True, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET, secretZero=True)
+G.Fire("SPELL_UPDATE_COOLDOWN")
+S.LOC = 1
+for _ in range(20):
+    S.now = S.now + 0.2
+    poll()
+S.LOC = 0
+for _ in range(29):
+    S.now = S.now + 0.2
+    poll()
+cooldown(1766, isActive=False, duration=G.SECRET, startTime=G.SECRET, isOnGCD=G.SECRET, secretZero=True)
+poll()
+check(pplace.shown and pul.art.icon.tex == 1766, "seen as its own before a stun, the times hidden after it: its pulse still comes")
 S.now = S.now + 1
 pplace.scripts.OnUpdate(pplace, 0.1)
 G.COOLDOWNS[61304] = None

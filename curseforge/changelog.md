@@ -1,3 +1,7 @@
+# 1.4.5
+
+- **One gathering reminder, not two**: with FarmGod installed and its tracking reminder on, this addon leaves that reminder to FarmGod, so Find Herbs or Find Minerals is never asked for twice. Without FarmGod, or with its reminder off, it shows here as before.
+
 # 1.4.4
 
 - **Cooldown pulses in a fight**: when the game said nothing about the global cooldown, or said it wasn't running, abilities used one after another could still make Kick or the big cooldowns pulse without being used. Now Sinister Strike, which has no cooldown of its own, settles it: while it's cooling down too, it's the global cooldown (or a stun, or a shot), and that time doesn't count. An ability still cooling down while Sinister Strike is ready is on its own cooldown, and pulses when it's back.
